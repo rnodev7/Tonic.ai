@@ -12,6 +12,7 @@ INSTRUCOES = (
     "Sempre se identifique como Tonic se perguntarem seu nome."
 )
 
+
 @app.route("/")
 def home():
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +21,7 @@ def home():
         if os.path.exists(arquivo):
             return send_file(arquivo)
     return "Arquivo index.html não encontrado no repositório.", 404
+
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
@@ -44,9 +46,12 @@ def chat():
                 if chunk.text:
                     yield chunk.text
         except Exception as e:
-            if "503" in str(e):
+            erro_texto = str(e)
+            if "503" in erro_texto:
                 yield "\n\nalguem ja arrecadou todos os caracois e camaroes do tonic tente arrecadar mais tarde"
+            elif "429" in erro_texto or "RESOURCE_EXHAUSTED" in erro_texto:
+                yield "\n\na que pena luis ja arrecadou todos os caracois e camaroes que eu tenho disponivel tente mais tarde"
             else:
-                yield f"\n\nErro: {str(e)}"
+                yield f"\n\nErro: {erro_texto}"
 
     return Response(stream_with_context(gerar()), mimetype="text/plain")
