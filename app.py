@@ -4,7 +4,6 @@ from google import genai
 from google.genai import types
 
 app = Flask(__name__)
-
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
 INSTRUCOES = (
@@ -12,7 +11,6 @@ INSTRUCOES = (
     "direta e amigável. Responda de forma curta e objetiva, a menos que peçam detalhes. "
     "Sempre se identifique como Tonic se perguntarem seu nome."
 )
-
 
 @app.route("/")
 def home():
@@ -23,16 +21,13 @@ def home():
             return send_file(arquivo)
     return "Arquivo index.html não encontrado no repositório.", 404
 
-
 @app.route("/api/chat", methods=["POST"])
 def chat():
     dados = request.get_json()
     historico = dados.get("historico", [])
-
     if not historico:
         return Response("Erro: Mensagem vazia.", status=400, mimetype="text/plain")
 
-    # Mantém apenas as últimas 6 mensagens para acelerar o processamento
     historico_recente = historico[-6:]
 
     def gerar():
@@ -50,7 +45,7 @@ def chat():
                     yield chunk.text
         except Exception as e:
             if "503" in str(e):
-                yield "\n\nA Tonic está com muitos pedidos neste momento. Tente novamente em alguns segundos."
+                yield "\n\nalguem ja arrecadou todos os caracois e camaroes do tonic tente arrecadar mais tarde"
             else:
                 yield f"\n\nErro: {str(e)}"
 
