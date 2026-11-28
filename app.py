@@ -1,12 +1,10 @@
 import os
-import time
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, Response, stream_with_context, send_file
 from google import genai
 from google.genai import types
 
 app = Flask(__name__)
 
-# Cria a conexão uma única vez (reaproveitada entre mensagens)
 client = genai.Client(api_key=os.environ.get("GEMINI_API_KEY"))
 
 INSTRUCOES = (
@@ -32,14 +30,14 @@ def chat():
     historico = dados.get("historico", [])
 
     if not historico:
-        return jsonify({"erro": "Mensagem vazia"}), 400
+        return Response("Erro: Mensagem vazia.", status=400, mimetype="text/plain")
 
-    # Envia apenas as últimas 10 mensagens para manter a resposta rápida
-    historico_recente = historico[-10:]
+    # Mantém apenas as últimas 6 mensagens para acelerar o processamento
+    historico_recente = historico[-6:]
 
-    for tentativa in range(3):
+    def gerar():
         try:
-            resposta = client.models.generate_content(
+            stream = client.models.generate_content_stream(
                 model="gemini-3.8-flash",
                 contents=historico_recente,
                 config=types.GenerateContentConfig(
@@ -47,18 +45,13 @@ def chat():
                     max_output_tokens=500,
                 ),
             )
-            return jsonify({"resposta": resposta.text})
+            for chunk in stream:
+                if chunk.text:
+                    yield chunk.text
         except Exception as e:
-            if "503" in str(e) and tentativa < 2:
-                time.sleep(2)
-                continue
             if "503" in str(e):
-                return (
-                    jsonify(
-                        {
-                            "erro": "A Tonic está com muitos pedidos neste momento. Tente novamente em alguns segundos."
-                        }
-                    ),
-                    503,
-                )
-            return jsonify({"erro": str(e)}), 500
+                yield "\n\nA Tonic está com muitos pedidos neste momento. Tente novamente em alguns segundos."
+            else:
+                yield f"\n\nErro: {str(e)}"
+
+    return Response(stream_with_context(gerar()), mimetype="text/plain")
