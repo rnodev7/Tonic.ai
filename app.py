@@ -1,14 +1,23 @@
 import os
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_file
 from google import genai
 from google.genai import types
 
 app = Flask(__name__)
 
 INSTRUCOES = (
-    "Seu nome é Tonic. Você é uma inteligência artificial raivosa, "
-    "extremista e amigável. Sempre se identifique como Tonic se perguntarem seu nome."
+    "Seu nome é Tonic. Você é uma inteligência artificial prestativa, "
+    "direta e amigável. Sempre se identifique como Tonic se perguntarem seu nome."
 )
+
+@app.route("/")
+def home():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    for caminho in ("public/index.html", "index.html"):
+        arquivo = os.path.join(base_dir, caminho)
+        if os.path.exists(arquivo):
+            return send_file(arquivo)
+    return "Arquivo index.html não encontrado no repositório.", 404
 
 @app.route("/api/chat", methods=["POST"])
 def chat():
